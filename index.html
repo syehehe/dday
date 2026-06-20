@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>과제 폭탄 해체반</title>
+    <title>대학생 과제 마감일 관리기</title>
     <style>
         body { 
             font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; 
@@ -21,21 +21,48 @@
             border-radius: 12px; 
             box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
         }
-        h1 { text-align: center; color: #333; margin-bottom: 30px; }
-        .input-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-        input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
-        button.add-btn { 
+        h1 { text-align: center; color: #333; margin-bottom: 25px; font-size: 24px; }
+        
+        /* 기능 1-1: '새 과제 추가' 메인 버튼 스타일 */
+        .trigger-btn {
+            width: 100%;
+            padding: 14px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        
+        /* 입력 폼 영역 (기본적으로 숨겨져 있다가 활성화됨) */
+        .input-group { 
+            display: none; 
+            flex-direction: column; 
+            gap: 12px; 
+            margin-bottom: 20px; 
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px dashed #007bff;
+        }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 15px; }
+        
+        /* 기능 1-4: '등록 완료' 버튼 스타일 */
+        .add-btn { 
             padding: 12px; 
             background-color: #4CAF50; 
             color: white; 
             border: none; 
             border-radius: 6px; 
-            font-size: 16px; 
+            font-size: 15px; 
             font-weight: bold; 
             cursor: pointer; 
         }
-        button.add-btn:hover { background-color: #45a049; }
-        ul { list-style-type: none; padding: 0; }
+        
+        ul { list-style-type: none; padding: 0; margin: 0; }
         li { 
             display: flex; 
             justify-content: space-between; 
@@ -49,55 +76,63 @@
         .task-info { display: flex; flex-direction: column; }
         .task-name { font-size: 16px; font-weight: bold; color: #333; }
         .task-date { font-size: 12px; color: #888; margin-top: 5px; }
+        
+        /* 기능 2-4: 계산된 D-Day 값 표시 배지 */
         .d-day-badge { 
             background-color: #2196F3; 
             color: white; 
-            padding: 8px 12px; 
+            padding: 6px 12px; 
             border-radius: 20px; 
             font-weight: bold; 
-            font-size: 14px;
+            font-size: 13px;
+            display: inline-block;
+            min-width: 45px;
+            text-align: center;
         }
-        /* 기능 3: 마감 임박 위험 경고 (조건부 CSS) */
+        
+        /* 기능 3-3: 조건이 참일 때 변경될 빨간색 글자 및 배지 스타일 */
         .urgent-text { color: red !important; }
-        .urgent-badge { background-color: red !important; animation: blink 1s infinite; }
+        .urgent-badge { background-color: red !important; }
         
-        @keyframes blink {
-            0% { opacity: 1; }
-            50% { opacity: 0.7; }
-            100% { opacity: 1; }
-        }
-        
-        button.delete-btn {
+        .delete-btn {
             background-color: transparent;
             border: none;
-            color: #999;
+            color: #bbb;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13px;
             text-decoration: underline;
+            margin-left: 10px;
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>💣 과제 폭탄 해체반</h1>
+    <h1>📋 대학생 과제 마감일 관리기</h1>
     
-    <!-- 기능 1: 과제 등록 영역 -->
-    <div class="input-group">
+    <button class="trigger-btn" id="newFormBtn" onclick="activateInputGroup()">➕ 새 과제 추가</button>
+    
+    <div class="input-group" id="taskInputForm">
         <input type="text" id="taskNameInput" placeholder="과제명 (예: SW 프로그래밍 과제)">
         <input type="date" id="taskDateInput">
-        <button class="add-btn" onclick="addTask()">새 과제 추가</button>
+        <button class="add-btn" onclick="addTask()">💾 등록 완료</button>
     </div>
 
-    <!-- 과제 목록 출력 영역 -->
     <ul id="taskList"></ul>
 </div>
 
 <script>
-    // 과제 데이터를 저장할 배열 (새로고침해도 유지되도록 localStorage 사용)
+    // 기능 1-5: 과제 목록을 저장할 배열(List) 선언 (로컬 스토리지 연동)
     let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
 
-    // 기능 1: 과제 추가 함수
+    // 기능 1-1, 1-2, 1-3: '새 과제 추가' 버튼 클릭 시 입력창들을 활성화하는 함수
+    function activateInputGroup() {
+        const form = document.getElementById('taskInputForm');
+        form.style.display = 'flex'; // 입력창 활성화
+        document.getElementById('taskNameInput').focus();
+    }
+
+    // [기능 1: 과제 등록 및 저장 기능]
     function addTask() {
         const nameInput = document.getElementById('taskNameInput').value;
         const dateInput = document.getElementById('taskDateInput').value;
@@ -107,30 +142,36 @@
             return;
         }
 
+        // 기능 1-5: 입력된 데이터를 하나의 세트(객체)로 묶어 배열에 저장
         const newTask = {
             id: Date.now(),
             name: nameInput,
             deadline: dateInput
         };
-
         tasks.push(newTask);
-        saveAndRender();
 
-        // 입력창 초기화
+        // 로컬 스토리지에 세트 저장
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+
+        // 기능 1-6: 화면을 새로고침(재렌더링)하여 등록된 과제 확인 및 입력창 초기화
         document.getElementById('taskNameInput').value = '';
         document.getElementById('taskDateInput').value = '';
+        document.getElementById('taskInputForm').style.display = 'none'; // 등록 후 폼 닫기
+        
+        renderTasks(false); // 새로고침 효과 적용 (false는 추가 등록 시엔 경고 팝업 차단용)
     }
 
-    // 기능 2: D-Day 계산 및 정렬, 화면 출력 함수
-    function renderTasks() {
+    // [기능 2 & 기능 3: 디데이 계산, 정렬 및 조건부 경고 출력]
+    function renderTasks(isInitialLoad = false) {
         const taskList = document.getElementById('taskList');
-        taskList.innerHTML = ''; // 기존 목록 초기화
+        taskList.innerHTML = ''; 
         let hasTodayDeadline = false;
 
+        // 기능 2-1: 시스템으로부터 '현재 날짜' 데이터를 가져옴
         const today = new Date();
-        today.setHours(0, 0, 0, 0); // 시간 제외, 날짜만 비교
+        today.setHours(0, 0, 0, 0); 
 
-        // D-Day 계산 및 배열에 추가
+        // 기능 2-2 & 2-3: 저장된 목록에서 '마감 날짜'를 가져와 연산 수행 (D-Day 계산)
         let tasksWithDDay = tasks.map(task => {
             const deadlineDate = new Date(task.deadline);
             deadlineDate.setHours(0, 0, 0, 0);
@@ -141,24 +182,28 @@
             return { ...task, dDay: diffDays };
         });
 
-        // 남은 일수가 적은 순(오름차순)으로 정렬
+        // 기능 2-5: [정렬 로직] 남은 일수가 가장 적은 순서대로 목록을 오름차순 재정렬
         tasksWithDDay.sort((a, b) => a.dDay - b.dDay);
 
-        // 정렬된 데이터를 화면에 그리기
+        // 화면에 정렬된 과제 출력하기
         tasksWithDDay.forEach(task => {
             const li = document.createElement('li');
             
-            // 기능 3: 3일 이하 남았을 때 조건부 처리
+            // 기능 3-1: 목록을 그릴 때 각 과제의 D-Day 값 확인
+            // 기능 3-2: [조건문] 만약 남은 일수가 '3일 이하'인지 확인
             const isUrgent = task.dDay >= 0 && task.dDay <= 3;
+            
+            // 기능 2-4: 계산된 D-Day 값을 과제 옆에 표시할 텍스트 포맷 (예: D-3)
             let dDayText = task.dDay > 0 ? `D-${task.dDay}` : (task.dDay === 0 ? 'D-Day' : `D+${Math.abs(task.dDay)}`);
             
+            // 기능 3-4 검증용: D-Day가 0일(오늘 마감)인 과제가 있는지 체크
             if (task.dDay === 0) {
                 hasTodayDeadline = true;
             }
 
-            // 마감 임박 시 빨간색 글씨 및 아이콘 추가
+            // 기능 3-3: 조건이 참일 경우 글자 색상을 빨간색으로 변경하고, 과제명 옆에 아이콘(🚨) 추가
             const taskNameHtml = isUrgent 
-                ? `<span class="task-name urgent-text">${task.name} 🚨🔥</span>` 
+                ? `<span class="task-name urgent-text">🚨 ${task.name}</span>` 
                 : `<span class="task-name">${task.name}</span>`;
 
             const badgeHtml = isUrgent
@@ -178,28 +223,23 @@
             taskList.appendChild(li);
         });
 
-        // 오늘 마감인 과제가 있다면 경고창 띄우기
-        if (hasTodayDeadline) {
+        // 기능 3-4: [조건문] 만약 D-Day가 '0일'이고 + '프로그램 최초 실행 시'인 경우 중앙 알림 팝업 출력
+        if (isInitialLoad && hasTodayDeadline) {
             setTimeout(() => {
                 alert("오늘 마감되는 과제가 있습니다! 서두르세요!");
             }, 100);
         }
     }
 
-    // 과제 삭제 기능 및 저장
+    // 과제 삭제 함수
     function deleteTask(id) {
         tasks = tasks.filter(task => task.id !== id);
-        saveAndRender();
-    }
-
-    // 로컬 스토리지에 저장하고 화면 다시 그리기
-    function saveAndRender() {
         localStorage.setItem('tasks', JSON.stringify(tasks));
-        renderTasks();
+        renderTasks(false);
     }
 
-    // 프로그램 최초 실행 시 목록 렌더링
-    renderTasks();
+    // 프로그램 최초 실행 (페이지 첫 로드 시 True 값을 주어 오늘 마감 팝업 로직 활성화)
+    renderTasks(true);
 </script>
 
 </body>
