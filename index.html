@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>과제 폭탄 해체반</title>
+    <style>
+        body { 
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; 
+            background-color: #f4f7f6; 
+            margin: 0; 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center;
+        }
+        .container { 
+            background-color: white; 
+            width: 100%; 
+            max-width: 500px; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+        }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        .input-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
+        button.add-btn { 
+            padding: 12px; 
+            background-color: #4CAF50; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+        }
+        button.add-btn:hover { background-color: #45a049; }
+        ul { list-style-type: none; padding: 0; }
+        li { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 15px; 
+            border-bottom: 1px solid #eee; 
+            background-color: #fafafa;
+            margin-bottom: 10px;
+            border-radius: 6px;
+        }
+        .task-info { display: flex; flex-direction: column; }
+        .task-name { font-size: 16px; font-weight: bold; color: #333; }
+        .task-date { font-size: 12px; color: #888; margin-top: 5px; }
+        .d-day-badge { 
+            background-color: #2196F3; 
+            color: white; 
+            padding: 8px 12px; 
+            border-radius: 20px; 
+            font-weight: bold; 
+            font-size: 14px;
+        }
+        /* 기능 3: 마감 임박 위험 경고 (조건부 CSS) */
+        .urgent-text { color: red !important; }
+        .urgent-badge { background-color: red !important; animation: blink 1s infinite; }
+        
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        button.delete-btn {
+            background-color: transparent;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💣 과제 폭탄 해체반</h1>
+    
+    <!-- 기능 1: 과제 등록 영역 -->
+    <div class="input-group">
+        <input type="text" id="taskNameInput" placeholder="과제명 (예: SW 프로그래밍 과제)">
+        <input type="date" id="taskDateInput">
+        <button class="add-btn" onclick="addTask()">새 과제 추가</button>
+    </div>
+
+    <!-- 과제 목록 출력 영역 -->
+    <ul id="taskList"></ul>
+</div>
+
+<script>
+    // 과제 데이터를 저장할 배열 (새로고침해도 유지되도록 localStorage 사용)
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+    // 기능 1: 과제 추가 함수
+    function addTask() {
+        const nameInput = document.getElementById('taskNameInput').value;
+        const dateInput = document.getElementById('taskDateInput').value;
+
+        if (!nameInput || !dateInput) {
+            alert('과제명과 마감 날짜를 모두 입력해주세요!');
+            return;
+        }
+
+        const newTask = {
+            id: Date.now(),
+            name: nameInput,
+            deadline: dateInput
+        };
+
+        tasks.push(newTask);
+        saveAndRender();
+
+        // 입력창 초기화
+        document.getElementById('taskNameInput').value = '';
+        document.getElementById('taskDateInput').value = '';
+    }
+
+    // 기능 2: D-Day 계산 및 정렬, 화면 출력 함수
+    function renderTasks() {
+        const taskList = document.getElementById('taskList');
+        taskList.innerHTML = ''; // 기존 목록 초기화
+        let hasTodayDeadline = false;
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // 시간 제외, 날짜만 비교
+
+        // D-Day 계산 및 배열에 추가
+        let tasksWithDDay = tasks.map(task => {
+            const deadlineDate = new Date(task.deadline);
+            deadlineDate.setHours(0, 0, 0, 0);
+            
+            const diffTime = deadlineDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            return { ...task, dDay: diffDays };
+        });
+
+        // 남은 일수가 적은 순(오름차순)으로 정렬
+        tasksWithDDay.sort((a, b) => a.dDay - b.dDay);
+
+        // 정렬된 데이터를 화면에 그리기
+        tasksWithDDay.forEach(task => {
+            const li = document.createElement('li');
+            
+            // 기능 3: 3일 이하 남았을 때 조건부 처리
+            const isUrgent = task.dDay >= 0 && task.dDay <= 3;
+            let dDayText = task.dDay > 0 ? `D-${task.dDay}` : (task.dDay === 0 ? 'D-Day' : `D+${Math.abs(task.dDay)}`);
+            
+            if (task.dDay === 0) {
+                hasTodayDeadline = true;
+            }
+
+            // 마감 임박 시 빨간색 글씨 및 아이콘 추가
+            const taskNameHtml = isUrgent 
+                ? `<span class="task-name urgent-text">${task.name} 🚨🔥</span>` 
+                : `<span class="task-name">${task.name}</span>`;
+
+            const badgeHtml = isUrgent
+                ? `<span class="d-day-badge urgent-badge">${dDayText}</span>`
+                : `<span class="d-day-badge">${dDayText}</span>`;
+
+            li.innerHTML = `
+                <div class="task-info">
+                    ${taskNameHtml}
+                    <span class="task-date">마감일: ${task.deadline}</span>
+                </div>
+                <div>
+                    ${badgeHtml}
+                    <button class="delete-btn" onclick="deleteTask(${task.id})">삭제</button>
+                </div>
+            `;
+            taskList.appendChild(li);
+        });
+
+        // 오늘 마감인 과제가 있다면 경고창 띄우기
+        if (hasTodayDeadline) {
+            setTimeout(() => {
+                alert("오늘 마감되는 과제가 있습니다! 서두르세요!");
+            }, 100);
+        }
+    }
+
+    // 과제 삭제 기능 및 저장
+    function deleteTask(id) {
+        tasks = tasks.filter(task => task.id !== id);
+        saveAndRender();
+    }
+
+    // 로컬 스토리지에 저장하고 화면 다시 그리기
+    function saveAndRender() {
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        renderTasks();
+    }
+
+    // 프로그램 최초 실행 시 목록 렌더링
+    renderTasks();
+</script>
+
+</body>
+</html>
